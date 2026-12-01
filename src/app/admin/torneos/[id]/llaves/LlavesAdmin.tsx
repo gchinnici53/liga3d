@@ -22,9 +22,8 @@ type Props = {
 
 const TAMANOS = [4, 8, 16, 24] as const;
 
-// Mínimo de clasificados para habilitar cada tamaño de llave.
-// Tamano 8 admite bye: con 5, 6 o 7 clasificados los seeds faltantes pasan directo.
-const MINIMO_POR_TAMANO: Record<number, number> = { 4: 4, 8: 5, 16: 16, 24: 24 };
+// Mínimo de clasificados para habilitar cada tamaño de llave (ver actions.ts).
+const MINIMO_POR_TAMANO: Record<number, number> = { 4: 4, 8: 5, 16: 9, 24: 17 };
 
 export default function LlavesAdmin({ torneoId, categorias, conteoPorCat, elimPorCat }: Props) {
   const [catActiva, setCatActiva] = useState(categorias[0]?.id ?? 0);
@@ -129,9 +128,13 @@ export default function LlavesAdmin({ torneoId, categorias, conteoPorCat, elimPo
           </div>
           <p className="text-xs text-slate-400 mb-4">
             {tamanoSel === 24
-              ? "Seeds 1-8 ingresan en segunda ronda. Seeds 9-24 juegan primera ronda."
+              ? clasificados < 24
+                ? `Seeds 1-8 ingresan en segunda ronda. Seeds 9-24 juegan primera ronda. Con ${clasificados} clasificados, los seeds sin rival (bye) pasan directo de ronda.`
+                : "Seeds 1-8 ingresan en segunda ronda. Seeds 9-24 juegan primera ronda."
               : tamanoSel === 16
-                ? "1 vs 16, 2 vs 15, 3 vs 14, 4 vs 13, 5 vs 12, 6 vs 11, 7 vs 10, 8 vs 9."
+                ? clasificados < 16
+                  ? `1 vs 16, 2 vs 15, 3 vs 14, 4 vs 13, 5 vs 12, 6 vs 11, 7 vs 10, 8 vs 9. Con ${clasificados} clasificados, los seeds sin rival (bye) pasan directo de ronda.`
+                  : "1 vs 16, 2 vs 15, 3 vs 14, 4 vs 13, 5 vs 12, 6 vs 11, 7 vs 10, 8 vs 9."
                 : tamanoSel === 8
                   ? clasificados < 8
                     ? `1 vs 8, 2 vs 7, 3 vs 6, 4 vs 5. Con ${clasificados} clasificados, los seeds sin rival (bye) pasan directo de ronda.`

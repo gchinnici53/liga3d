@@ -8,9 +8,11 @@ import type { BracketData, Contendiente } from "@/lib/bracket";
 import { calcularPuntosTemporada } from "@/lib/scoring";
 import type { TipoTorneo } from "@/types/enums";
 
-// Mínimo de clasificados requerido por tamaño de llave.
-// Tamano 8 admite bye: con 5, 6 o 7 clasificados los seeds faltantes pasan directo.
-const MINIMO_POR_TAMANO: Record<number, number> = { 4: 4, 8: 5, 16: 16, 24: 24 };
+// Mínimo de clasificados requerido por tamaño de llave. Todos admiten bye
+// salvo el de 4: con menos clasificados que el tamaño, los seeds sin rival
+// pasan directo de ronda. El mínimo es tamaño/2 + 1 — un clasificado menos
+// y la primera ronda sería 100% byes, lo mismo que usar el tamaño anterior.
+const MINIMO_POR_TAMANO: Record<number, number> = { 4: 4, 8: 5, 16: 9, 24: 17 };
 
 export async function generarEliminatoria(
   torneoId: number,
