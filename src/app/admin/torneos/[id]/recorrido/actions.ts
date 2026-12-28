@@ -8,7 +8,8 @@ export type EstacionInput = {
   dianaId: number;
   zonaVital: number;
   cantidadUsada: number;
-  metros: number;
+  metrosAzul: number;
+  metrosRoja: number | null;
 };
 
 export type GuardarRecorridoResult = { error?: string; guardadas?: number; advertencias?: string[] };
@@ -18,7 +19,7 @@ export async function guardarRecorrido(
   estaciones: EstacionInput[]
 ): Promise<GuardarRecorridoResult> {
   const validas = estaciones.filter(
-    (e) => e.dianaId && e.zonaVital && e.metros != null && e.metros > 0 && e.cantidadUsada > 0
+    (e) => e.dianaId && e.zonaVital && e.metrosAzul != null && e.metrosAzul > 0 && e.cantidadUsada > 0
   );
 
   if (validas.length === 0) {
@@ -66,7 +67,8 @@ export async function guardarRecorrido(
         dianaId: e.dianaId,
         zonaVital: e.zonaVital,
         cantidadUsada: e.cantidadUsada,
-        metros: e.metros,
+        metrosAzul: e.metrosAzul,
+        metrosRoja: e.metrosRoja,
       })),
     });
   });

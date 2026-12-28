@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { guardarRecorrido, type EstacionInput } from "./actions";
+import ExportarRecorridoPDFButton, { type FilaRecorridoPDF } from "./ExportarRecorridoPDFButton";
 
 type DianaOpcion = {
   id: number;
@@ -16,18 +17,22 @@ type EstacionForm = {
   dianaId: number | null;
   zonaVital: number | null;
   cantidadUsada: string;
-  metros: string;
+  metrosAzul: string;
+  metrosRoja: string;
 };
 
 const TOTAL_ESTACIONES = 24;
 
+type TorneoInfo = { nombre: string; fecha: string; lugar: string | null; temporada: string };
+
 type Props = {
   torneoId: number;
   dianas: DianaOpcion[];
-  estacionesIniciales: { numero: number; dianaId: number; zonaVital: number; cantidadUsada: number; metros: number }[];
+  estacionesIniciales: { numero: number; dianaId: number; zonaVital: number; cantidadUsada: number; metrosAzul: number; metrosRoja: number | null }[];
+  torneo: TorneoInfo;
 };
 
-export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales }: Props) {
+export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales, torneo }: Props) {
   const inicial = useMemo<EstacionForm[]>(() => {
     const porNumero = new Map(estacionesIniciales.map((e) => [e.numero, e]));
     return Array.from({ length: TOTAL_ESTACIONES }, (_, i) => {
@@ -38,7 +43,8 @@ export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales
         dianaId: existente?.dianaId ?? null,
         zonaVital: existente?.zonaVital ?? null,
         cantidadUsada: existente ? String(existente.cantidadUsada) : "1",
-        metros: existente ? String(existente.metros) : "",
+        metrosAzul: existente ? String(existente.metrosAzul) : "",
+        metrosRoja: existente?.metrosRoja != null ? String(existente.metrosRoja) : "",
       };
     });
   }, [estacionesIniciales]);
@@ -79,13 +85,14 @@ export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales
 
   function guardar() {
     const payload: EstacionInput[] = estaciones
-      .filter((e) => e.dianaId && e.zonaVital && e.metros.trim() !== "" && e.cantidadUsada.trim() !== "")
+      .filter((e) => e.dianaId && e.zonaVital && e.metrosAzul.trim() !== "" && e.cantidadUsada.trim() !== "")
       .map((e) => ({
         numero: e.numero,
         dianaId: e.dianaId!,
         zonaVital: e.zonaVital!,
         cantidadUsada: Number(e.cantidadUsada),
-        metros: Number(e.metros),
+        metrosAzul: Number(e.metrosAzul),
+        metrosRoja: e.metrosRoja.trim() !== "" ? Number(e.metrosRoja) : null,
       }));
 
     setMensaje(null);
@@ -103,20 +110,37 @@ export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales
     });
   }
 
-  const completas = estaciones.filter((e) => e.dianaId && e.zonaVital && e.metros.trim() !== "").length;
+  const completas = estaciones.filter((e) => e.dianaId && e.zonaVital && e.metrosAzul.trim() !== "").length;
   const dianasConUso = dianas.filter((d) => (usadasPorDiana.get(d.id) ?? 0) > 0);
+
+  const filasPDF: FilaRecorridoPDF[] = estaciones
+    .filter((e) => e.dianaId && e.zonaVital)
+    .map((e) => {
+      const diana = dianasPorId.get(e.dianaId!);
+      const zona = diana?.zonas.find((z) => z.zonaVital === e.zonaVital);
+      return {
+        numero: e.numero,
+        dianaNombre: diana?.nombre ?? "—",
+        zonaNombre: zona?.nombre ?? "—",
+        metrosAzul: e.metrosAzul.trim() !== "" ? e.metrosAzul : "—",
+        metrosRoja: e.metrosRoja.trim() !== "" ? e.metrosRoja : "—",
+      };
+    });
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm text-slate-500">{completas}/{TOTAL_ESTACIONES} estaciones completas</p>
-        <button
-          onClick={guardar}
-          disabled={isPending}
-          className="bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-800 disabled:opacity-50 transition-colors"
-        >
-          {isPending ? "Guardando..." : "Guardar recorrido"}
-        </button>
+        <div className="flex items-center gap-2">
+          <ExportarRecorridoPDFButton filas={filasPDF} torneo={torneo} />
+          <button
+            onClick={guardar}
+            disabled={isPending}
+            className="bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-800 disabled:opacity-50 transition-colors"
+          >
+            {isPending ? "Guardando..." : "Guardar recorrido"}
+          </button>
+        </div>
       </div>
 
       {mensaje && (
@@ -161,7 +185,8 @@ export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wide">Diana</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wide w-20">Cant.</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wide">Zona vital</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wide w-28">Metros</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-blue-700 uppercase tracking-wide w-24">Metros · Azul</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-red-700 uppercase tracking-wide w-24">Metros · Roja</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -241,8 +266,18 @@ export default function RecorridoBuilder({ torneoId, dianas, estacionesIniciales
                         type="number"
                         min={1}
                         step="0.5"
-                        value={e.metros}
-                        onChange={(ev) => actualizar(e.numero, { metros: ev.target.value })}
+                        value={e.metrosAzul}
+                        onChange={(ev) => actualizar(e.numero, { metrosAzul: ev.target.value })}
+                        className="border border-slate-300 rounded px-2 py-1 text-sm w-20"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number"
+                        min={1}
+                        step="0.5"
+                        value={e.metrosRoja}
+                        onChange={(ev) => actualizar(e.numero, { metrosRoja: ev.target.value })}
                         className="border border-slate-300 rounded px-2 py-1 text-sm w-20"
                       />
                     </td>

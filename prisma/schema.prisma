@@ -218,7 +218,9 @@ model RecorridoEstacion {
   zonaVital   Int       // 1 a diana.cantidadZonas
   // cuántas dianas físicas de ese tipo se pusieron juntas en esta estación (1, 2, 4...)
   cantidadUsada Int     @default(1)
-  metros      Float
+  // Distancia de tiro en metros, una por estaca (color del puesto de tiro).
+  metrosAzul  Float
+  metrosRoja  Float?
 
   @@unique([recorridoId, numero])
 }

@@ -39,7 +39,8 @@ export default async function RecorridoPage({ params }: Props) {
     dianaId: e.dianaId,
     zonaVital: e.zonaVital,
     cantidadUsada: e.cantidadUsada,
-    metros: e.metros,
+    metrosAzul: e.metrosAzul,
+    metrosRoja: e.metrosRoja,
   })) ?? [];
 
   return (
@@ -63,7 +64,17 @@ export default async function RecorridoPage({ params }: Props) {
           Todavía no hay dianas activas cargadas. <Link href="/admin/dianas" className="text-green-700 hover:underline">Agregá dianas</Link> antes de armar el recorrido.
         </div>
       ) : (
-        <RecorridoBuilder torneoId={torneo.id} dianas={dianasParaSelect} estacionesIniciales={estacionesIniciales} />
+        <RecorridoBuilder
+          torneoId={torneo.id}
+          dianas={dianasParaSelect}
+          estacionesIniciales={estacionesIniciales}
+          torneo={{
+            nombre: torneo.nombre,
+            fecha: torneo.fecha.toISOString(),
+            lugar: torneo.lugar,
+            temporada: torneo.temporada.nombre,
+          }}
+        />
       )}
     </div>
   );
