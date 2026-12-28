@@ -15,6 +15,7 @@ const navItems: NavItem[] = [
   { href: "/admin/torneos",    etiqueta: "Torneos",     icono: "🏆" },
   { href: "/admin/dianas",     etiqueta: "Dianas",      icono: "📍" },
   { href: "/admin/equipos",    etiqueta: "Equipos",     icono: "👥" },
+  { href: "/admin/bloqueados", etiqueta: "Bloqueados",  icono: "🚫", soloAdmin: true },
   { href: "/admin/usuarios",   etiqueta: "Usuarios",    icono: "👤", soloAdmin: true },
 ];
 

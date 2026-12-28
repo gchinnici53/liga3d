@@ -5,6 +5,7 @@ import EliminarInscripcionButton from "./EliminarInscripcionButton";
 import PagadoCheckbox from "./PagadoCheckbox";
 import PresenceCheckbox from "./PresenceCheckbox";
 import AgregarInscripcionForm from "./AgregarInscripcionForm";
+import EliminarNoPresentesButton from "./EliminarNoPresentesButton";
 
 type Props = {
   params: { id: string };
@@ -36,6 +37,7 @@ export default async function InscriptosPage({ params, searchParams }: Props) {
   const total    = torneo.inscripciones.length;
   const pagados  = torneo.inscripciones.filter((i) => i.pagado).length;
   const presentes = torneo.inscripciones.filter((i) => i.presente).length;
+  const sinPresenciaNiPago = torneo.inscripciones.filter((i) => !i.presente && !i.pagado).length;
 
   const porCategoria = torneo.inscripciones.reduce<Record<string, number>>((acc, i) => {
     acc[i.categoria] = (acc[i.categoria] ?? 0) + 1;
@@ -82,6 +84,9 @@ export default async function InscriptosPage({ params, searchParams }: Props) {
         </div>
         <div className="flex gap-2">
           <AgregarInscripcionForm torneoId={torneoId} />
+          {sinPresenciaNiPago > 0 && (
+            <EliminarNoPresentesButton torneoId={torneoId} cantidad={sinPresenciaNiPago} />
+          )}
           {total > 0 && (
             <a
               href={`/api/exportar-inscriptos/${torneoId}`}

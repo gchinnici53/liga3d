@@ -251,6 +251,18 @@ model MiembroEquipo {
   @@unique([equipoId, arqueroId])
 }
 
+// Personas a las que no se les admite la inscripción pública a un torneo
+// (ej. no pagaron o no se presentaron antes). Se valida por DNI o email al
+// inscribirse — ver /(portal)/inscripcion/[torneoId]/actions.ts. No bloquea
+// la carga manual de inscriptos desde el admin.
+model ArqueroBloqueado {
+  id        Int      @id @default(autoincrement())
+  dni       String?
+  email     String?
+  motivo    String?
+  createdAt DateTime @default(now())
+}
+
 model Resultado {
   id          Int       @id @default(autoincrement())
   arqueroId   Int

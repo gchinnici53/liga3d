@@ -114,22 +114,43 @@ export default function AgregarInscripcionForm({ torneoId }: { torneoId: number 
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">DNI</label>
+          <label className="block text-xs font-medium text-slate-600 mb-1">DNI *</label>
           <input
             name="dni"
             type="text"
+            required
             placeholder="Sin puntos"
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+          />
+          <p className="text-xs text-slate-400 mt-1">
+            Si el DNI ya está cargado como arquero, se usa esa ficha. Si no, se crea una nueva.
+          </p>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-600 mb-1">Fecha de nacimiento *</label>
+          <input
+            name="fechaNacimiento"
+            type="date"
+            required
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">Fecha de nacimiento</label>
-          <input
-            name="fechaNacimiento"
-            type="date"
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-          />
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            Sexo {" "}
+            <span className="font-normal text-slate-400">(solo si el DNI es nuevo)</span>
+          </label>
+          <select
+            name="sexo"
+            defaultValue=""
+            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-400"
+          >
+            <option value="">—</option>
+            <option value="MASCULINO">Masculino</option>
+            <option value="FEMENINO">Femenino</option>
+          </select>
         </div>
 
         <div>

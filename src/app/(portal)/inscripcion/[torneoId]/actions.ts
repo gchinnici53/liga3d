@@ -52,6 +52,20 @@ export async function inscribirse(
     return { error: "Fecha de nacimiento inválida." };
   }
 
+  // Lista de personas a las que no se les admite la inscripción pública
+  // (ver /admin/bloqueados) — se valida por DNI o email.
+  const bloqueado = await prisma.arqueroBloqueado.findFirst({
+    where: {
+      OR: [
+        ...(dni ? [{ dni }] : []),
+        { email },
+      ],
+    },
+  });
+  if (bloqueado) {
+    return { error: "No pudimos completar tu inscripción. Contactá a la organización para más información." };
+  }
+
   // Verificar si ya existe un arquero con ese DNI (activo o no) y que la
   // fecha coincida, para no permitir que alguien se inscriba con el DNI de
   // otra persona.
