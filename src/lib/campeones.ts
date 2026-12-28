@@ -17,6 +17,7 @@ export async function calcularCampeonias(): Promise<Map<number, Campeonato[]>> {
     select: {
       arqueroId: true,
       puntosTemporada: true,
+      posicion: true,
       torneo: {
         select: {
           tipo: true,
@@ -33,6 +34,9 @@ export async function calcularCampeonias(): Promise<Map<number, Campeonato[]>> {
     regulares: number[];
     finalPts: number;
     tiroFinal: boolean;
+    // Posición del arquero en el torneo FINAL — desempate cuando dos
+    // arqueros empatan en total: gana el que salió mejor en la final.
+    finalPosicion: number;
     temporadaNombre: string;
     categoriaNombre: string;
   };
@@ -49,6 +53,7 @@ export async function calcularCampeonias(): Promise<Map<number, Campeonato[]>> {
         regulares: [],
         finalPts: 0,
         tiroFinal: false,
+        finalPosicion: Infinity,
         temporadaNombre: r.torneo.temporada.nombre,
         categoriaNombre: r.categoria.nombre,
       });
@@ -59,11 +64,12 @@ export async function calcularCampeonias(): Promise<Map<number, Campeonato[]>> {
     } else {
       e.finalPts = r.puntosTemporada;
       e.tiroFinal = true;
+      e.finalPosicion = r.posicion;
     }
   }
 
   // Agrupar contendientes por "temporadaId|categoria"
-  type Contendiente = { arqueroId: number; total: number; temporada: string; categoria: string };
+  type Contendiente = { arqueroId: number; total: number; finalPosicion: number; temporada: string; categoria: string };
   const catTempMap = new Map<string, Contendiente[]>();
 
   for (const e of Array.from(mapa.values())) {
@@ -75,15 +81,18 @@ export async function calcularCampeonias(): Promise<Map<number, Campeonato[]>> {
     catTempMap.get(catTempKey)!.push({
       arqueroId: e.arqueroId,
       total,
+      finalPosicion: e.finalPosicion,
       temporada: e.temporadaNombre,
       categoria: e.categoriaNombre,
     });
   }
 
-  // El ganador por categoría + temporada
+  // El ganador por categoría + temporada. Desempate: mejor posición en la final.
   const resultado = new Map<number, Campeonato[]>();
   for (const contendientes of Array.from(catTempMap.values())) {
-    const ganador = [...contendientes].sort((a, b) => b.total - a.total)[0];
+    const ganador = [...contendientes].sort(
+      (a, b) => b.total - a.total || a.finalPosicion - b.finalPosicion
+    )[0];
     if (!ganador) continue;
     if (!resultado.has(ganador.arqueroId)) resultado.set(ganador.arqueroId, []);
     resultado.get(ganador.arqueroId)!.push({

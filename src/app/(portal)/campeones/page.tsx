@@ -33,7 +33,7 @@ export default async function CampeonesPage() {
         string,
         Map<number, {
           arquero: { id: number; nombre: string; apellido: string; foto: string | null };
-          res: { puntosTemporada: number; tipoTorneo: TipoTorneo }[];
+          res: { puntosTemporada: number; tipoTorneo: TipoTorneo; posicion: number }[];
         }>
       >();
 
@@ -47,6 +47,7 @@ export default async function CampeonesPage() {
         porArquero.get(r.arqueroId)!.res.push({
           puntosTemporada: r.puntosTemporada,
           tipoTorneo: r.torneo.tipo as TipoTorneo,
+          posicion: r.posicion,
         });
       }
 
@@ -56,13 +57,22 @@ export default async function CampeonesPage() {
         const porArquero = agrupado.get(cat);
         if (!porArquero) { campeones[cat] = null; continue; }
 
-        let campeon: { arquero: { id: number; nombre: string; apellido: string; foto: string | null }; total: number } | null = null;
+        // Desempate cuando dos arqueros empatan en total: gana el que salió
+        // mejor posicionado en el torneo FINAL.
+        let campeon: { arquero: { id: number; nombre: string; apellido: string; foto: string | null }; total: number; finalPosicion: number } | null = null;
         for (const { arquero, res } of Array.from(porArquero.values())) {
           if (!calificaParaCampeon(res)) continue;
           const total = calcularTotalTemporada(res);
-          if (!campeon || total > campeon.total) campeon = { arquero, total };
+          const finalPosicion = res.find((r) => r.tipoTorneo === "FINAL")?.posicion ?? Infinity;
+          if (
+            !campeon ||
+            total > campeon.total ||
+            (total === campeon.total && finalPosicion < campeon.finalPosicion)
+          ) {
+            campeon = { arquero, total, finalPosicion };
+          }
         }
-        campeones[cat] = campeon;
+        campeones[cat] = campeon ? { arquero: campeon.arquero, total: campeon.total } : null;
       }
 
       return { id: temporada.id, nombre: temporada.nombre, anio: temporada.anio, campeones };
