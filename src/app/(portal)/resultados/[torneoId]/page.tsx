@@ -23,11 +23,15 @@ export default async function ResultadosTorneoPage({ params }: Props) {
         include: { arquero: true, categoria: true },
         orderBy: [{ categoria: { nombre: "asc" } }, { posicion: "asc" }],
       },
-      _count: { select: { eliminatorias: true } },
+      eliminatorias: { select: { tamano: true } },
     },
   });
 
   if (!torneo) notFound();
+
+  // Las categorías cerradas sin llave (tamano 0, sentinela) no cuentan como
+  // llave real para mostrar el link "Ver llaves de eliminación".
+  const hayLlaves = torneo.eliminatorias.some((e) => e.tamano > 0);
 
   if (torneo.resultados.length === 0) {
     return (
@@ -82,7 +86,7 @@ export default async function ResultadosTorneoPage({ params }: Props) {
           <p className="text-xs text-slate-400">
             {torneo.resultados.length} participantes · {categorias.length} categorías
           </p>
-          {torneo._count.eliminatorias > 0 && (
+          {hayLlaves && (
             <Link
               href={`/llaves/${torneoId}`}
               className="text-xs font-semibold text-purple-700 hover:text-purple-900 transition-colors"

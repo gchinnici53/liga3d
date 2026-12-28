@@ -93,6 +93,11 @@ model Torneo {
   valor       Int?      // precio de inscripción en pesos
   notas       String?   // texto libre para el email de confirmación (condiciones de pago, descuentos, etc.)
 
+  // Si tiene eliminatorias, el podio (y los puntos de temporada) de cada
+  // categoría quedan pendientes hasta que se complete la llave (o se cierre
+  // la categoría sin llave manualmente) — no salen directo de la clasificación.
+  tieneEliminatorias Boolean @default(true)
+
   resultados    Resultado[]
   inscripciones Inscripcion[]
   patrullas     Patrulla[]

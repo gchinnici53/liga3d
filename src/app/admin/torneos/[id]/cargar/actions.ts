@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { calcularPuntosTemporada } from "@/lib/scoring";
+import { MINIMO_CLASIFICADOS_PARA_LLAVE } from "@/lib/bracket";
 import type { TipoTorneo } from "@/types/enums";
 
 // Orden de desempate cuando dos arqueros igualan en puntajeTotal: primero
@@ -31,7 +32,10 @@ export async function guardarPuntajeParcial(
 ): Promise<{ error?: string }> {
   if (puntajeRonda1 < 0) return { error: "Puntaje inválido." };
 
-  const torneo = await prisma.torneo.findUnique({ where: { id: torneoId }, select: { tipo: true } });
+  const torneo = await prisma.torneo.findUnique({
+    where: { id: torneoId },
+    select: { tipo: true, tieneEliminatorias: true },
+  });
   if (!torneo) return { error: "Torneo no encontrado." };
   const tipoTorneo = torneo.tipo as TipoTorneo;
 
@@ -74,13 +78,27 @@ export async function guardarPuntajeParcial(
       where: { torneoId, categoriaId },
       orderBy: ORDEN_CON_DESEMPATE,
     });
+
+    // Si el torneo tiene eliminatorias y hay suficientes clasificados para
+    // armar una llave, el podio (y los puntos de temporada) quedan en espera
+    // hasta que se complete la llave o se cierre la categoría sin ella — ver
+    // /llaves. La posición de clasificación sigue actualizándose igual,
+    // porque de ella se toma el seeding de la llave.
+    const esperaEliminatorias =
+      torneo.tieneEliminatorias && todos.length >= MINIMO_CLASIFICADOS_PARA_LLAVE;
+
     for (let i = 0; i < todos.length; i++) {
       const posicion = i + 1;
-      const puntosTemporada = calcularPuntosTemporada(posicion, tipoTorneo);
-      if (todos[i].posicion !== posicion || todos[i].puntosTemporada !== puntosTemporada) {
+      const puntosTemporada = esperaEliminatorias ? 0 : calcularPuntosTemporada(posicion, tipoTorneo);
+      const esMedallista = esperaEliminatorias ? false : posicion <= 4;
+      if (
+        todos[i].posicion !== posicion ||
+        todos[i].puntosTemporada !== puntosTemporada ||
+        todos[i].esMedallista !== esMedallista
+      ) {
         await tx.resultado.update({
           where: { id: todos[i].id },
-          data: { posicion, esMedallista: posicion <= 4, puntosTemporada },
+          data: { posicion, esMedallista, puntosTemporada },
         });
       }
     }
@@ -113,11 +131,23 @@ export async function guardarResultadosManual(
 ): Promise<GuardarResult> {
   const torneo = await prisma.torneo.findUnique({
     where: { id: torneoId },
-    select: { tipo: true },
+    select: { tipo: true, tieneEliminatorias: true },
   });
   if (!torneo) return { creados: 0, actualizados: 0, errores: ["Torneo no encontrado"] };
 
+  const tieneLlave = await prisma.eliminatoria.findUnique({
+    where: { torneoId_categoriaId: { torneoId, categoriaId } },
+    select: { id: true },
+  });
+
   const tipoTorneo = torneo.tipo as TipoTorneo;
+  // Mismo criterio que guardarPuntajeParcial: si el torneo tiene eliminatorias
+  // y hay clasificados suficientes para armar una llave, los puntos de
+  // temporada quedan en espera hasta que se complete la llave o se cierre
+  // la categoría sin ella — salvo que ya exista una llave, en cuyo caso el
+  // podio lo define ella (ver /llaves) y acá no se toca.
+  const esperaEliminatorias =
+    !tieneLlave && torneo.tieneEliminatorias && filas.length >= MINIMO_CLASIFICADOS_PARA_LLAVE;
   let creados = 0;
   let actualizados = 0;
   const errores: string[] = [];
@@ -129,8 +159,8 @@ export async function guardarResultadosManual(
     }
 
     const puntajeTotal    = fila.puntajeRonda1 + (fila.puntajeRonda2 ?? 0);
-    const puntosTemporada = calcularPuntosTemporada(fila.posicion, tipoTorneo);
-    const esMedallista    = fila.posicion <= 4;
+    const puntosTemporada = esperaEliminatorias ? 0 : calcularPuntosTemporada(fila.posicion, tipoTorneo);
+    const esMedallista    = esperaEliminatorias ? false : fila.posicion <= 4;
 
     try {
       const existe = await prisma.resultado.findUnique({

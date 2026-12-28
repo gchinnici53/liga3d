@@ -73,6 +73,21 @@ export default function NuevoTorneoForm({ temporadaId }: { temporadaId: number }
           </select>
         </div>
 
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            name="tieneEliminatorias"
+            type="checkbox"
+            value="on"
+            defaultChecked
+            className="rounded border-slate-300 text-green-700 focus:ring-green-500"
+          />
+          Tiene eliminatorias (llaves)
+        </label>
+        <p className="text-xs text-slate-400 -mt-2">
+          Si está tildado, los puntos de temporada de cada categoría quedan pendientes hasta que se
+          defina la llave. Si no, el podio sale directo de la clasificación.
+        </p>
+
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-slate-700">Horario</label>
           <input

@@ -15,6 +15,7 @@ export async function crearTorneo(
   const lugar  = (formData.get("lugar") as string).trim();
   const fecha  = formData.get("fecha") as string;
   const tipo   = formData.get("tipo") as string;
+  const tieneEliminatorias = formData.get("tieneEliminatorias") === "on";
 
   if (!nombre) return { error: "El nombre es obligatorio." };
   if (!lugar)  return { error: "El lugar es obligatorio." };
@@ -37,7 +38,7 @@ export async function crearTorneo(
   const notas       = (formData.get("notas") as string | null)?.trim() || null;
 
   await prisma.torneo.create({
-    data: { nombre, lugar, fecha: new Date(fecha), tipo, temporadaId, horario, direccion, maxInscriptos, valor, notas },
+    data: { nombre, lugar, fecha: new Date(fecha), tipo, temporadaId, horario, direccion, maxInscriptos, valor, notas, tieneEliminatorias },
   });
 
   revalidatePath(`/admin/temporadas/${temporadaId}`);

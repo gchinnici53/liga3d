@@ -1,5 +1,10 @@
 // Lógica del bracket de eliminación por categoría
 
+// Mínimo de clasificados para que tenga sentido armar una llave (menos que
+// esto, el podio se asigna directo de la clasificación aunque el torneo
+// tenga "tieneEliminatorias" tildado).
+export const MINIMO_CLASIFICADOS_PARA_LLAVE = 4;
+
 export type Contendiente = {
   arqueroId: number;
   seed: number;

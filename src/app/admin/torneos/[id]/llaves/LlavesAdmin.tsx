@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { generarEliminatoria, registrarResultadoPartido, eliminarEliminatoria, recalcularPosiciones } from "./actions";
-import { rondaNombre, isBracketComplete } from "@/lib/bracket";
+import { generarEliminatoria, registrarResultadoPartido, eliminarEliminatoria, recalcularPosiciones, cerrarCategoriaSinLlave } from "./actions";
+import { rondaNombre, isBracketComplete, MINIMO_CLASIFICADOS_PARA_LLAVE } from "@/lib/bracket";
 import type { BracketData, PartidoLlave } from "@/lib/bracket";
 
 type Categoria = { id: number; nombre: string };
@@ -55,8 +55,21 @@ export default function LlavesAdmin({ torneoId, categorias, conteoPorCat, elimPo
 
   function handleEliminar() {
     if (!cat) return;
-    if (!confirm(`¿Resetear la llave de ${cat.nombre}? Se perderán todos los resultados del bracket.`)) return;
+    const msg = elim?.tamano === 0
+      ? `¿Reabrir ${cat.nombre}? Se vuelve a ordenar por puntaje y se puede generar una llave.`
+      : `¿Resetear la llave de ${cat.nombre}? Se perderán todos los resultados del bracket.`;
+    if (!confirm(msg)) return;
     start(async () => { await eliminarEliminatoria(torneoId, cat.id); });
+  }
+
+  function handleCerrarSinLlave() {
+    if (!cat) return;
+    if (!confirm(`¿Cerrar ${cat.nombre} sin llave? El podio y los puntos de temporada van a salir directo del orden de clasificación.`)) return;
+    setMsgError(null);
+    start(async () => {
+      const res = await cerrarCategoriaSinLlave(torneoId, cat.id);
+      if (res.error) setMsgError(res.error);
+    });
   }
 
   function handleRecalcular() {
@@ -96,11 +109,26 @@ export default function LlavesAdmin({ torneoId, categorias, conteoPorCat, elimPo
         </div>
       )}
 
-      {/* 3 o menos clasificados: no hay llave posible */}
-      {clasificados <= 3 ? (
+      {/* Menos del mínimo de clasificados: no hay llave posible */}
+      {clasificados < MINIMO_CLASIFICADOS_PARA_LLAVE ? (
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 text-sm text-slate-500">
-          Con 3 o menos clasificados no se arma llave en {cat?.nombre}. El oro queda para el mejor puntaje
-          de la clasificación; plata y bronce siguen el orden de puntaje a continuación.
+          Con menos de {MINIMO_CLASIFICADOS_PARA_LLAVE} clasificados no se arma llave en {cat?.nombre}. El oro queda
+          para el mejor puntaje de la clasificación; plata y bronce siguen el orden de puntaje a continuación.
+        </div>
+      ) : elim?.tamano === 0 ? (
+        /* Categoría cerrada sin llave (sentinela) */
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-6">
+          <p className="text-sm text-slate-600 mb-4">
+            {cat?.nombre} fue cerrada sin llave: el podio y los puntos de temporada salen directo del orden de
+            clasificación.
+          </p>
+          <button
+            onClick={handleEliminar}
+            disabled={isPending}
+            className="text-xs text-red-600 hover:text-red-800 border border-red-200 rounded-lg px-2.5 py-1 hover:bg-red-50 transition-colors disabled:opacity-40"
+          >
+            Reabrir
+          </button>
         </div>
       ) : !elim ? (
         /* Sin llave: formulario de generación */
@@ -141,13 +169,22 @@ export default function LlavesAdmin({ torneoId, categorias, conteoPorCat, elimPo
                     : "1 vs 8, 2 vs 7, 3 vs 6, 4 vs 5."
                   : "1 vs 4 y 2 vs 3. Ganadores: Final. Perdedores: Bronce."}
           </p>
-          <button
-            onClick={handleGenerar}
-            disabled={isPending || clasificados < MINIMO_POR_TAMANO[tamanoSel]}
-            className="bg-slate-800 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            {isPending ? "Generando..." : `Generar llave ${tamanoSel === 4 ? "Semis" : tamanoSel === 8 ? "Cuartos" : `Top ${tamanoSel}`}`}
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleGenerar}
+              disabled={isPending || clasificados < MINIMO_POR_TAMANO[tamanoSel]}
+              className="bg-slate-800 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              {isPending ? "Generando..." : `Generar llave ${tamanoSel === 4 ? "Semis" : tamanoSel === 8 ? "Cuartos" : `Top ${tamanoSel}`}`}
+            </button>
+            <button
+              onClick={handleCerrarSinLlave}
+              disabled={isPending}
+              className="text-sm text-slate-500 border border-slate-200 rounded-lg px-4 py-2 hover:bg-slate-50 disabled:opacity-40 transition-colors"
+            >
+              Cerrar categoría sin llave
+            </button>
+          </div>
         </div>
       ) : (
         /* Bracket existente */

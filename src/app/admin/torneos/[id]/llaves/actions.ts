@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { generarBracket, registrarGanador, isBracketComplete, posicionesFinales } from "@/lib/bracket";
+import { generarBracket, registrarGanador, isBracketComplete, posicionesFinales, MINIMO_CLASIFICADOS_PARA_LLAVE } from "@/lib/bracket";
 import type { BracketData, Contendiente } from "@/lib/bracket";
 import { calcularPuntosTemporada } from "@/lib/scoring";
 import type { TipoTorneo } from "@/types/enums";
@@ -143,6 +143,52 @@ export async function recalcularPosiciones(
 
   await prisma.$transaction(async (tx) => {
     await aplicarPosicionesDeLlave(tx, torneoId, categoriaId, bracket);
+  });
+
+  revalidatePath(`/admin/torneos/${torneoId}`);
+  revalidatePath(`/admin/torneos/${torneoId}/llaves`);
+  revalidatePath(`/llaves/${torneoId}`);
+  return {};
+}
+
+// Cierra una categoría sin armar llave: asigna el podio y los puntos de
+// temporada directo por orden de clasificación (puntaje, con desempate por
+// 11's/10's), igual que un torneo sin eliminatorias. Deja una Eliminatoria
+// "sentinela" (tamano 0, sin partidos) para marcar la categoría como cerrada
+// y que guardarPuntajeParcial/guardarResultadosManual dejen de reordenarla,
+// igual que si tuviera una llave real.
+export async function cerrarCategoriaSinLlave(
+  torneoId: number,
+  categoriaId: number
+): Promise<{ error?: string }> {
+  const existente = await prisma.eliminatoria.findUnique({
+    where: { torneoId_categoriaId: { torneoId, categoriaId } },
+  });
+  if (existente) return { error: "Esta categoría ya tiene una llave (o ya está cerrada)." };
+
+  const torneo = await prisma.torneo.findUnique({ where: { id: torneoId }, select: { tipo: true } });
+  if (!torneo) return { error: "Torneo no encontrado." };
+  const tipoTorneo = torneo.tipo as TipoTorneo;
+
+  const resultados = await prisma.resultado.findMany({
+    where: { torneoId, categoriaId },
+    orderBy: [{ puntajeTotal: "desc" }, { cantidad11s: "desc" }, { cantidad10s: "desc" }],
+  });
+  if (resultados.length < MINIMO_CLASIFICADOS_PARA_LLAVE) {
+    return { error: `Se necesitan al menos ${MINIMO_CLASIFICADOS_PARA_LLAVE} resultados en esta categoría.` };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (let i = 0; i < resultados.length; i++) {
+      const posicion = i + 1;
+      await tx.resultado.update({
+        where: { id: resultados[i].id },
+        data: { posicion, esMedallista: posicion <= 4, puntosTemporada: calcularPuntosTemporada(posicion, tipoTorneo) },
+      });
+    }
+    await tx.eliminatoria.create({
+      data: { torneoId, categoriaId, tamano: 0, llave: "[]" },
+    });
   });
 
   revalidatePath(`/admin/torneos/${torneoId}`);

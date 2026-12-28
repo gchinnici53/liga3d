@@ -27,6 +27,7 @@ type Props = {
     maxInscriptos: number;
     valor: number | null;
     notas: string | null;
+    tieneEliminatorias: boolean;
   };
 };
 
@@ -120,6 +121,24 @@ export default function EditarTorneoForm({ torneo }: Props) {
             placeholder="15000"
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-600"
           />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              name="tieneEliminatorias"
+              type="checkbox"
+              value="on"
+              defaultChecked={torneo.tieneEliminatorias}
+              className="rounded border-slate-300 text-green-700 focus:ring-green-500"
+            />
+            Tiene eliminatorias (llaves)
+          </label>
+          <p className="text-xs text-slate-400 mt-1">
+            Si está tildado, los puntos de temporada de cada categoría quedan pendientes hasta que se
+            defina la llave (o se cierre manualmente sin llave). Si no, el podio sale directo de la
+            clasificación.
+          </p>
         </div>
 
         <div className="sm:col-span-2">

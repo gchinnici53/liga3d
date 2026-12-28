@@ -21,11 +21,14 @@ export default async function LlavesPortalPage({ params }: Props) {
       eliminatorias: { include: { categoria: true } },
     },
   });
-  if (!torneo || torneo.eliminatorias.length === 0) notFound();
+  if (!torneo) notFound();
 
-  const eliminatorias = torneo.eliminatorias.sort(
-    (a, b) => CATEGORIAS_ORDEN.indexOf(a.categoria.nombre) - CATEGORIAS_ORDEN.indexOf(b.categoria.nombre)
-  );
+  // Las categorías cerradas sin llave (tamano 0, sentinela) no tienen bracket
+  // que mostrar acá — su podio sale de /resultados como cualquier otro.
+  const eliminatorias = torneo.eliminatorias
+    .filter((e) => e.tamano > 0)
+    .sort((a, b) => CATEGORIAS_ORDEN.indexOf(a.categoria.nombre) - CATEGORIAS_ORDEN.indexOf(b.categoria.nombre));
+  if (eliminatorias.length === 0) notFound();
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
